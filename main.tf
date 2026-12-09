@@ -26,5 +26,15 @@ resource "azurerm_oracle_exadata_infrastructure" "oracle_exadata_infrastructures
       weeks_of_month     = maintenance_window.value.weeks_of_month
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

@@ -23,6 +23,11 @@ Optional:
         - patching_mode (optional)
         - preference (optional)
         - weeks_of_month (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -47,6 +52,125 @@ EOT
       preference         = optional(string)
       weeks_of_month     = optional(list(number))
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.compute_count >= 2 && v.compute_count <= 32
+      )
+    ])
+    error_message = "must be between 2 and 32"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.database_server_type == null || (length(v.database_server_type) >= 1 && length(v.database_server_type) <= 255)
+      )
+    ])
+    error_message = "must be between 1 and 255 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        (length(v.display_name) >= 1 && length(v.display_name) <= 255) && (can(regex("^[\\p{L}_]", v.display_name))) && (!can(regex("--", v.display_name)))
+      )
+    ])
+    error_message = "all of: must be between 1 and 255 characters; must start with a letter or underscore (_); must not contain any consecutive hyphers (--)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.storage_count >= 3 && v.storage_count <= 64
+      )
+    ])
+    error_message = "must be between 3 and 64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.maintenance_window == null || alltrue([for item in v.maintenance_window : (item.lead_time_in_weeks == null || (item.lead_time_in_weeks >= 1 && item.lead_time_in_weeks <= 4))])
+      )
+    ])
+    error_message = "must be between 1 and 4"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.maintenance_window == null || alltrue([for item in v.maintenance_window : (item.weeks_of_month == null || (alltrue([for x in item.weeks_of_month : x >= 1 && x <= 4])))])
+      )
+    ])
+    error_message = "must be between 1 and 4"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.storage_server_type == null || (length(v.storage_server_type) >= 1 && length(v.storage_server_type) <= 255)
+      )
+    ])
+    error_message = "must be between 1 and 255 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.zones == null || (alltrue([for x in v.zones : length(x) > 0]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
