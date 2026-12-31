@@ -150,6 +150,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.oracle_exadata_infrastructures : (
+        v.maintenance_window == null || alltrue([for item in v.maintenance_window : (item.patching_mode == null || (contains(["NonRolling", "Rolling"], item.patching_mode)))])
+      )
+    ])
+    error_message = "must be one of: \"NonRolling\", \"Rolling\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
+        v.maintenance_window == null || alltrue([for item in v.maintenance_window : (item.preference == null || (contains(["CustomPreference", "NoPreference"], item.preference)))])
+      )
+    ])
+    error_message = "must be one of: \"CustomPreference\", \"NoPreference\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_exadata_infrastructures : (
         v.maintenance_window == null || alltrue([for item in v.maintenance_window : (item.weeks_of_month == null || (alltrue([for x in item.weeks_of_month : x >= 1 && x <= 4])))])
       )
     ])
@@ -179,6 +195,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
